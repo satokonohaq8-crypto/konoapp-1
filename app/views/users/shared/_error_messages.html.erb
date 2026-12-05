@@ -1,0 +1,12 @@
+<% if resource.errors.any? %>
+  <div id="error_explanation" data-turbo-temporary style="background-color: #FDF0EA; border-left: 4px solid #DC7F57; border-radius: 16px; padding: 16px 20px; margin-bottom: 24px; color: #2C3A47;">
+    <h2 style="margin: 0 0 8px 0; font-size: 15px; font-weight: 600; color: #B85A36; letter-spacing: 0.02em;">
+      入力内容に <%= resource.errors.count %> 件の確認事項があります
+    </h2>
+    <ul style="margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.7; color: #435261;">
+      <% resource.errors.full_messages.each do |message| %>
+        <li><%= message %></li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>

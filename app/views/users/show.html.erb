@@ -1,0 +1,302 @@
+<% display_name = display_name_for(@user) %>
+<% initial = display_name.strip[0]&.upcase || "?" %>
+<% is_own_page = (current_user == @user) %>
+<% is_restricted = (!is_own_page && @user.private_account?) %>
+
+<%
+  user_goals = @user.goals.includes(:todos).to_a
+  completed_goals = user_goals.select(&:completed?)
+  active_goals = user_goals.reject(&:completed?)
+  total_completed_todos = user_goals.sum { |g| g.todos.count(&:completed?) }
+  total_tweets_count = @user.tweets.count
+  total_cheers_count = @user.total_likes_received
+%>
+
+<div class="user-page-wrapper">
+  <!-- ① プロフィールヘッダー -->
+  <div class="profile-header-card">
+    <div class="profile-user-info">
+      <div class="profile-avatar-lg" style="background-color: <%= avatar_color_for(@user) %>;">
+        <%= initial %>
+      </div>
+
+      <div>
+        <div class="profile-name-row">
+          <h1 class="profile-display-name"><%= display_name %></h1>
+          <% if @user.private_account? %>
+            <span class="private-badge-pill">非公開アカウント</span>
+          <% end %>
+        </div>
+
+        <p class="profile-bio-text">
+          <%= @user.try(:profile).present? ? @user.profile : "目標達成に向けて挑戦中！" %>
+        </p>
+
+        <div class="profile-stats-row">
+          <% if is_restricted %>
+            <span style="padding: 4px 10px;">フォロー <strong style="color: #2C3A47;"><%= @user.following.count %></strong>人</span>
+            <span style="padding: 4px 10px;">フォロワー <strong style="color: #2C3A47;"><%= @user.followers.count %></strong>人</span>
+          <% else %>
+            <%= link_to following_user_path(@user), class: "stat-link-pill" do %>
+              フォロー <strong style="color: #2C3A47;"><%= @user.following.count %></strong>人
+            <% end %>
+            <%= link_to followers_user_path(@user), class: "stat-link-pill" do %>
+              フォロワー <strong style="color: #2C3A47;"><%= @user.followers.count %></strong>人
+            <% end %>
+          <% end %>
+
+          <span class="likes-received-pill">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="#DC7F57" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            <span>獲得応援 <%= total_cheers_count %></span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <% if is_own_page %>
+        <%= link_to "プロフィール編集", edit_user_registration_path, class: "btn-profile-outline" %>
+      <% elsif current_user.following?(@user) %>
+        <% relationship = current_user.active_relationships.find_by(followed_id: @user.id) %>
+        <%= link_to "フォロー中 ✓", relationship_path(relationship), data: { turbo_method: :delete }, class: "btn-profile-following" %>
+      <% else %>
+        <%= form_with(model: current_user.active_relationships.build, local: true, style: "margin: 0;") do |f| %>
+          <%= hidden_field_tag :followed_id, @user.id %>
+          <%= f.submit "＋ フォローする", class: "btn-profile-follow" %>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+
+  <% if is_restricted %>
+    <div class="user-empty-card" style="padding: 52px 24px;">
+      <p style="margin: 0 0 8px 0; font-size: 18px; font-weight: 600; color: #2C3A47;">このアカウントは非公開です</p>
+      <p style="margin: 0;">
+        <%= display_name %> さんは活動をプライベートモードに設定しているため、<br>
+        累計記録・カレンダー・プロジェクト一覧・実績ログは閲覧できません。
+      </p>
+    </div>
+  <% else %>
+
+  <!-- 今日やるべきこと（フォーカス） -->
+    <% if @today_todos.present? %>
+      <section class="user-section">
+        <div class="user-section-header">
+          <h2 class="user-section-title">今日やるべきこと</h2>
+          <span class="user-section-hint"><%= @today_todos.size %>件</span>
+        </div>
+
+        <div class="user-goal-list">
+          <% @today_todos.each do |todo| %>
+            <% goal_main = todo.goal.main_color %>
+            <% goal_light = todo.goal.light_color %>
+
+            <div class="user-goal-card">
+              <div style="flex: 1; min-width: 220px;">
+                <div class="user-goal-title-row">
+                  <span style="font-size: 16px;"><%= todo.priority_icon %></span>
+                  <h3 class="user-goal-title"><%= todo.title %></h3>
+                  <% if todo.respond_to?(:estimated_duration_label) && todo.estimated_duration_label.present? %>
+                    <span style="font-size: 11px; background-color: <%= goal_light %>; color: <%= goal_main %>; font-weight: 600; padding: 2px 8px; border-radius: 9999px;">
+                      <%= todo.estimated_duration_label %>
+                    </span>
+                  <% end %>
+                </div>
+
+                <div class="user-goal-meta">
+                  <span>プロジェクト：<strong><%= todo.goal.title %></strong></span>
+                  <span><%= todo.step_label %></span>
+                  <% if todo.deadline.present? %>
+                    <span>期限：<%= todo.deadline.to_s.tr('-', '.') %></span>
+                  <% end %>
+                  <% if todo.count_type? %>
+                    <span>進捗：<strong><%= todo.current_count %> / <%= todo.target_count %><%= todo.display_unit %></strong></span>
+                  <% elsif todo.habit_type? %>
+                    <span>連続：<strong><%= todo.effective_streak %> / <%= todo.target_count %>日</strong></span>
+                  <% end %>
+                </div>
+              </div>
+
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <% if is_own_page %>
+                  <% if todo.habit_type? %>
+                    <% unless todo.checked_today? %>
+                      <%= button_to "今日達成！", check_today_goal_todo_path(todo.goal, todo), method: :patch, class: "user-goal-link", style: "background-color: #{goal_main}; color: #FFFFFF; border: none; cursor: pointer;" %>
+                    <% end %>
+                  <% elsif todo.count_type? %>
+                    <%= button_to "+1", increment_goal_todo_path(todo.goal, todo), method: :patch, class: "user-goal-link", style: "background-color: #{goal_main}; color: #FFFFFF; border: none; cursor: pointer;" %>
+                  <% else %>
+                    <%= button_to "完了にする", toggle_goal_todo_path(todo.goal, todo), method: :patch, class: "user-goal-link", style: "background-color: #{goal_main}; color: #FFFFFF; border: none; cursor: pointer;" %>
+                  <% end %>
+                <% end %>
+
+                <%= link_to "詳細を見る →", goal_path(todo.goal), class: "user-goal-link", style: "background-color: #{goal_light}; color: #{goal_main};" %>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      </section>
+    <% end %>
+    
+    <!-- 累計記録 -->
+    <section class="cumulative-section">
+      <div class="user-section-header" style="margin-bottom: 16px;">
+        <h2 class="user-section-title">これまでの累計記録</h2>
+      </div>
+
+      <div class="cumulative-grid">
+        <div class="cumulative-card cumulative-card--done">
+          <div class="cumulative-label" style="color: #3E6E58;"><span>完了プロジェクト</span></div>
+          <div class="cumulative-number" style="color: #2E5A46;">
+            <%= completed_goals.size %><span class="cumulative-unit" style="color: #3E6E58;">件</span>
+          </div>
+        </div>
+
+        <div class="cumulative-card cumulative-card--todo">
+          <div class="cumulative-label" style="color: #476E96;"><span>達成した小目標</span></div>
+          <div class="cumulative-number"><%= total_completed_todos %><span class="cumulative-unit">個</span></div>
+        </div>
+
+        <div class="cumulative-card">
+          <div class="cumulative-label"><span>活動記録の投稿</span></div>
+          <div class="cumulative-number"><%= total_tweets_count %><span class="cumulative-unit">回</span></div>
+        </div>
+
+        <div class="cumulative-card cumulative-card--cheer">
+          <div class="cumulative-label" style="color: #B85A36;"><span>もらった応援</span></div>
+          <div class="cumulative-number" style="color: #B85A36;">
+            <%= total_cheers_count %><span class="cumulative-unit" style="color: #B85A36;">件</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ② 活動カレンダー -->
+    <div class="user-calendar-card">
+      <div class="user-section-header" style="margin-bottom: 16px;">
+        <h2 class="user-section-title"><%= display_name %> さんの活動カレンダー</h2>
+      </div>
+
+      <%= month_calendar(events: @events) do |date, events| %>
+        <div class="cal-day-num"><%= date.day %></div>
+
+        <% events.each do |event| %>
+          <% goal_main = event.goal.main_color %>
+          <% goal_light = event.goal.light_color %>
+          <% if event.is_a?(Todo) %>
+            <div class="cal-event-pill" style="background-color: <%= event.completed? ? '#F1F5F9' : goal_light %>; color: <%= event.completed? ? '#7B8A9A' : goal_main %>; font-weight: 600; <%= 'text-decoration: line-through;' if event.completed? %>" title="[<%= event.goal.title %>] <%= event.title %>">
+              <%= event.completed? ? "✓" : "•" %> <%= event.title %>
+            </div>
+          <% elsif event.is_a?(Tweet) %>
+            <div class="cal-event-pill" style="background-color: <%= goal_main %>; color: #FFFFFF; font-weight: 500;" title="[<%= event.goal.title %>] <%= event.body %>">
+              <%= event.body %>
+            </div>
+          <% end %>
+        <% end %>
+      <% end %>
+    </div>
+
+    <!-- ③ プロジェクト一覧 -->
+    <section class="user-section">
+      <div class="user-section-header">
+        <h2 class="user-section-title">プロジェクト一覧</h2>
+        <% if completed_goals.any? %>
+          <span class="user-section-hint">進行中 <%= active_goals.size %>件 ・ 達成済み <%= completed_goals.size %>件</span>
+        <% end %>
+      </div>
+
+      <% if user_goals.any? %>
+        <div class="user-goal-list">
+          <% (active_goals + completed_goals).each do |goal| %>
+            <% goal_main = goal.main_color %>
+            <% pill_bg = goal.completed? ? "#EDF6F1" : goal.light_color %>
+            <% pill_fg = goal.completed? ? "#3E6E58" : goal_main %>
+
+            <div class="user-goal-card <%= 'is-completed' if goal.completed? %>">
+              <div style="flex: 1; min-width: 220px;">
+                <div class="user-goal-title-row">
+                  <span class="user-goal-dot" style="background-color: <%= goal.completed? ? '#659B6E' : goal_main %>;"></span>
+                  <h3 class="user-goal-title"><%= goal.title %></h3>
+                  <% if goal.completed? %>
+                    <span class="user-goal-done-pill">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                      <span>達成済み</span>
+                    </span>
+                  <% end %>
+                </div>
+                <div class="user-goal-meta">
+                  <% if goal.completed? && goal.completed_at.present? %>
+                    <span>完了日：<%= goal.completed_at.strftime("%Y.%m.%d") %></span>
+                  <% else %>
+                    <span>目標日：<%= goal.deadline.present? ? goal.deadline.to_s.tr('-', '.') : "未設定" %></span>
+                  <% end %>
+                  <span>達成率：<strong style="color: <%= pill_fg %>;"><%= goal.progress_percentage %>%</strong>（<%= goal.completed_todos_count %>/<%= goal.todos.size %>）</span>
+                </div>
+              </div>
+              <%= link_to "詳細を見る →", goal_path(goal), class: "user-goal-link", style: "background-color: #{pill_bg}; color: #{pill_fg};" %>
+            </div>
+          <% end %>
+        </div>
+      <% else %>
+        <div class="user-empty-card">進行中のプロジェクトはまだありません。</div>
+      <% end %>
+    </section>
+
+    <!-- ④ 最近やったこと（実績ログ） -->
+    <section class="user-section">
+      <div class="user-section-header">
+        <h2 class="user-section-title">最近やったこと（実績ログ）</h2>
+      </div>
+
+      <% if @tweets.any? %>
+        <div class="user-tweet-list">
+          <% @tweets.each do |tweet| %>
+            <% goal_main = tweet.goal.main_color %>
+            <% goal_light = tweet.goal.light_color %>
+            <% is_achievement = tweet.body.start_with?("🎉 ") %>
+
+            <div class="user-tweet-card <%= 'is-achievement' if is_achievement %>">
+              <div class="user-tweet-top">
+                <div style="display: flex; align-items: center; gap: 7px; flex-wrap: wrap;">
+                  <%= link_to goal_path(tweet.goal), style: "display: inline-flex; align-items: center; gap: 5px; background-color: #{goal_light}; color: #{goal_main}; font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 9999px; text-decoration: none;" do %>
+                    <span style="width: 6px; height: 6px; border-radius: 50%; background-color: <%= goal_main %>;"></span>
+                    <span><%= tweet.goal.title %></span>
+                  <% end %>
+                  <% if is_achievement %>
+                    <span style="font-size: 11px; background-color: #FDF0EA; color: #B85A36; font-weight: 600; padding: 2px 8px; border-radius: 9999px;">目標達成</span>
+                  <% end %>
+                </div>
+
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span style="font-size: 12px; color: #586777;"><%= tweet.created_at.strftime("%Y.%m.%d %H:%M") %></span>
+                  <% if tweet.user == current_user %>
+                    <%= link_to "削除", goal_tweet_path(tweet.goal, tweet), data: { turbo_method: :delete, turbo_confirm: "この実績ログを削除しますか？" }, style: "font-size: 11px; color: #B85A36; text-decoration: none; background-color: #FBEFE9; padding: 2px 8px; border-radius: 9999px; font-weight: 600;" %>
+                    <%= link_to "編集", edit_goal_tweet_path(tweet.goal, tweet, return_to: request.fullpath), style: "font-size: 11px; color: #476E96; text-decoration: none; background-color: #EDF4FB; padding: 2px 8px; border-radius: 9999px; font-weight: 600;" %>
+                  <% end %>
+                </div>
+              </div>
+
+              <div class="user-tweet-body-row">
+                <p class="user-tweet-text" style="<%= 'font-weight: 600;' if is_achievement %>"><%= tweet.body %></p>
+                <div style="margin-left: auto;">
+                  <%= render "likes/button", tweet: tweet %>
+                </div>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      <% else %>
+        <div class="user-empty-card">まだ実績ログの投稿がありません。</div>
+      <% end %>
+    </section>
+  <% end %>
+
+  <div class="user-bottom-nav">
+    <% if is_own_page %>
+      <%= link_to "← プロジェクト一覧に戻る", goals_path, class: "bottom-nav-link" %>
+    <% else %>
+      <%= link_to "← タイムラインに戻る", timeline_path, class: "bottom-nav-link" %>
+      <%= link_to "ユーザーを探す", search_path, class: "bottom-nav-link", style: "color: #476E96;" %>
+    <% end %>
+  </div>
+</div>

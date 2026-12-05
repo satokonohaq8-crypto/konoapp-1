@@ -1,0 +1,130 @@
+<div class="search-wrapper">
+  <div class="search-header">
+    <h1 class="search-title">ユーザー・プロジェクト検索</h1>
+    <p class="search-subtitle">同じ目標を持つ仲間や、公開されているプロジェクトを探せます</p>
+  </div>
+
+  <%= form_with url: search_path, method: :get, local: true, class: "search-form-bar" do |f| %>
+    <%= f.text_field :q, value: @query, placeholder: "ユーザー名やプロジェクト名を入力...", class: "search-input-box" %>
+    <%= f.submit "検索する", class: "search-submit-btn" %>
+  <% end %>
+
+  <% if @query.present? %>
+    <p class="result-summary-text">
+      「<strong style="color: #2C3A47;"><%= @query %></strong>」の検索結果
+    </p>
+
+    <!-- 1. ユーザーの検索結果 -->
+    <section class="result-section">
+      <h2 class="result-section-heading">
+        <span>ユーザー</span>
+        <span class="result-count-pill"><%= @users.count %>件</span>
+      </h2>
+
+      <% if @users.any? %>
+        <div class="result-card-list">
+          <% @users.each do |user| %>
+            <% user_display_name = display_name_for(user) %>
+            <% initial = user_display_name.strip[0]&.upcase || "?" %>
+
+            <div class="result-item-card">
+              <div class="user-card-left">
+                <%= link_to user_path(user), style: "text-decoration: none;" do %>
+                  <div class="user-avatar-circle" style="background-color: <%= avatar_color_for(user) %>;">
+                    <%= initial %>
+                  </div>
+                <% end %>
+
+                <div>
+                  <div class="user-name-row">
+                    <%= link_to user_display_name, user_path(user), class: "user-name-link" %>
+                    <% if user.private_account? %>
+                      <span class="meta-pill-neutral">非公開</span>
+                    <% end %>
+                    <% unless user.private_account? && user != current_user %>
+                      <span class="meta-pill-neutral">目標 <%= user.goals.count %>件</span>
+                    <% end %>
+                    <span class="meta-pill-peach">
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="#DC7F57" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                      <span>応援 <%= user.total_likes_received %></span>
+                    </span>
+                  </div>
+
+                  <p class="user-bio-text">
+                    <%= user.try(:profile).presence || "目標達成に向けて挑戦中！" %>
+                  </p>
+                </div>
+              </div>
+
+              <div class="card-action-row">
+                <% if current_user == user %>
+                  <%= link_to "マイページへ", user_path(user), class: "btn-pill-soft" %>
+                <% else %>
+                  <% if current_user.following?(user) %>
+                    <% relationship = current_user.active_relationships.find_by(followed_id: user.id) %>
+                    <%= link_to "フォロー中", relationship_path(relationship), data: { turbo_method: :delete }, class: "btn-pill-soft" %>
+                  <% else %>
+                    <%= form_with(model: current_user.active_relationships.build, local: true, style: "margin: 0;") do |f| %>
+                      <%= hidden_field_tag :followed_id, user.id %>
+                      <%= f.submit "＋ フォロー", class: "btn-pill-blue" %>
+                    <% end %>
+                  <% end %>
+
+                  <%= link_to "詳細を見る →", user_path(user), class: "btn-pill-soft" %>
+                <% end %>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      <% else %>
+        <div class="search-empty-card">該当するユーザーは見つかりませんでした。</div>
+      <% end %>
+    </section>
+
+    <!-- 2. プロジェクトの検索結果 -->
+    <section class="result-section">
+      <h2 class="result-section-heading">
+        <span>プロジェクト</span>
+        <span class="result-count-pill"><%= @goals.count %>件</span>
+      </h2>
+
+      <% if @goals.any? %>
+        <div class="result-card-list">
+          <% @goals.each do |goal| %>
+            <% pill_bg = goal.completed? ? "#EDF6F1" : goal.light_color %>
+            <% pill_fg = goal.completed? ? "#3E6E58" : goal.main_color %>
+
+            <div class="result-item-card">
+              <div style="flex: 1; min-width: 220px;">
+                <div class="goal-title-row">
+                  <span class="goal-color-dot" style="background-color: <%= goal.completed? ? '#659B6E' : goal.main_color %>;"></span>
+                  <h3 class="goal-result-title"><%= goal.title %></h3>
+                  <% if goal.completed? %>
+                    <span class="meta-pill-done">達成済み</span>
+                  <% end %>
+                </div>
+                <div class="goal-result-meta">
+                  <span>作成者：<%= link_to display_name_for(goal.user), user_path(goal.user), class: "goal-owner-link" %></span>
+                  <span>目標日：<%= goal.deadline.present? ? goal.deadline.to_s.tr('-', '.') : "未設定" %></span>
+                  <span>達成率：<strong style="color: <%= pill_fg %>;"><%= goal.progress_percentage %>%</strong></span>
+                </div>
+              </div>
+
+              <div>
+                <%= link_to "詳細を見る →", goal_path(goal), class: "goal-detail-pill", style: "background-color: #{pill_bg}; color: #{pill_fg};" %>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      <% else %>
+        <div class="search-empty-card">該当するプロジェクトは見つかりませんでした。</div>
+      <% end %>
+    </section>
+
+  <% else %>
+    <div class="search-empty-card">
+      上の検索ボックスにキーワードを入力すると、<br>
+      ユーザーや公開中のプロジェクトを探すことができます。
+    </div>
+  <% end %>
+</div>

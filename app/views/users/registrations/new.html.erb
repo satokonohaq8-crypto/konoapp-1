@@ -1,0 +1,45 @@
+<div class="auth-wrapper">
+  <div class="ui-card">
+    <div class="auth-header">
+      <h1 class="auth-title">新規アカウント登録</h1>
+      <p class="auth-subtitle">目標と日々の積み上げを心地よく記録しましょう</p>
+    </div>
+
+    <%= form_for(resource, as: resource_name, url: registration_path(resource_name)) do |f| %>
+      <%= render "users/shared/error_messages", resource: resource %>
+
+      <div class="auth-field">
+        <%= f.label :name, "ユーザー名（表示名）", class: "auth-label" %>
+        <%= f.text_field :name, autofocus: true, placeholder: "例：コノハ", class: "auth-input" %>
+      </div>
+
+      <div class="auth-field">
+        <%= f.label :email, "メールアドレス", class: "auth-label" %>
+        <%= f.email_field :email, autocomplete: "email", placeholder: "example@email.com", class: "auth-input" %>
+      </div>
+
+      <div class="auth-field">
+        <%= f.label :password, class: "auth-label" do %>
+          <span>パスワード</span>
+          <% if @minimum_password_length %>
+            <span class="auth-hint">（<%= @minimum_password_length %>文字以上）</span>
+          <% end %>
+        <% end %>
+        <%= f.password_field :password, autocomplete: "new-password", class: "auth-input" %>
+      </div>
+
+      <div class="auth-field auth-field--last">
+        <%= f.label :password_confirmation, "パスワード（確認用）", class: "auth-label" %>
+        <%= f.password_field :password_confirmation, autocomplete: "new-password", class: "auth-input" %>
+      </div>
+
+      <div>
+        <%= f.submit "アカウントを作成する", class: "auth-submit-btn" %>
+      </div>
+    <% end %>
+
+    <div class="auth-links">
+      <%= render "users/shared/links" %>
+    </div>
+  </div>
+</div>

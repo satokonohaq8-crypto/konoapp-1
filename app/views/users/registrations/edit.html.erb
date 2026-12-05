@@ -1,0 +1,80 @@
+<div class="account-edit-wrapper">
+  <%= link_to user_path(current_user), class: "ui-back-link", style: "margin-bottom: 18px;" do %>
+    <span>←</span>
+    <span>マイページに戻る</span>
+  <% end %>
+
+  <div class="ui-card">
+    <div class="account-edit-header">
+      <h1 class="account-edit-title">アカウント・プロフィール編集</h1>
+      <p class="account-edit-subtitle">表示名や自己紹介、公開設定、パスワードを変更できます。</p>
+    </div>
+
+    <%= form_for(resource, as: resource_name, url: registration_path(resource_name), html: { method: :put }) do |f| %>
+      <%= render "users/shared/error_messages", resource: resource %>
+
+      <div class="account-section">
+        <%= f.label :name, "ユーザー名", class: "account-label" %>
+        <%= f.text_field :name, autofocus: true, autocomplete: "name", placeholder: "例：このは", class: "account-input" %>
+      </div>
+
+      <div class="account-section">
+        <%= f.label :profile, "ひとこと（プロフィール）", class: "account-label" %>
+        <%= f.text_area :profile, rows: 3, placeholder: "例：目標達成に向けて毎日コツコツ継続中！", class: "account-textarea" %>
+      </div>
+
+      <div class="privacy-config-box">
+        <label class="privacy-label-wrap">
+          <%= f.check_box :is_private, class: "privacy-checkbox" %>
+          <div>
+            <span class="privacy-title">非公開アカウントにする（プライベートモード）</span>
+            <span class="privacy-desc">
+              オンにすると、他のユーザーからカレンダー・プロジェクト一覧・実績ログが見えなくなり、タイムラインやプロジェクト検索にも表示されなくなります。
+            </span>
+          </div>
+        </label>
+      </div>
+
+      <div class="security-config-box">
+        <div class="security-box-heading">メールアドレス・パスワード設定</div>
+
+        <div class="security-sub-field">
+          <%= f.label :email, "メールアドレス", class: "security-sub-label" %>
+          <%= f.email_field :email, autocomplete: "email", class: "account-input account-input--compact" %>
+        </div>
+
+        <% if devise_mapping.confirmable? && resource.pending_reconfirmation? %>
+          <div class="security-reconfirm-note">
+            確認待ちメールアドレス: <%= resource.unconfirmed_access_email %>
+          </div>
+        <% end %>
+
+        <div class="security-sub-field">
+          <div class="security-password-header">
+            <%= f.label :password, "新しいパスワード", class: "security-sub-label", style: "margin-bottom: 0;" %>
+            <span class="account-hint">
+              変更しない場合は空欄<%= "（#{@minimum_password_length}文字以上）" if @minimum_password_length %>
+            </span>
+          </div>
+          <%= f.password_field :password, autocomplete: "new-password", class: "account-input account-input--compact" %>
+        </div>
+
+        <div class="security-sub-field">
+          <%= f.label :password_confirmation, "新しいパスワード（確認用）", class: "security-sub-label" %>
+          <%= f.password_field :password_confirmation, autocomplete: "new-password", class: "account-input account-input--compact" %>
+        </div>
+      </div>
+
+      <div class="confirm-password-box">
+        <%= f.label :current_password, "現在のパスワード（保存に必須）", class: "confirm-password-title" %>
+        <p class="confirm-password-desc">変更内容を保存するには、現在お使いのパスワードを入力してください。</p>
+        <%= f.password_field :current_password, autocomplete: "current-password", class: "account-input account-input--compact" %>
+      </div>
+
+      <div class="account-actions">
+        <%= f.submit "変更を保存する", class: "btn-account-save" %>
+        <%= link_to "キャンセル", user_path(current_user), class: "btn-account-cancel" %>
+      </div>
+    <% end %>
+  </div>
+</div>

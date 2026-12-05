@@ -1,0 +1,275 @@
+<style>
+  .goal-form-card {
+    max-width: 640px;
+    margin: 12px auto 40px;
+    background-color: #FFFFFF;
+    border-radius: 24px;
+    padding: 36px 40px;
+  }
+  @media (max-width: 640px) {
+    .goal-form-card {
+      padding: 26px 20px;
+    }
+  }
+  .goal-form-header {
+    margin-bottom: 28px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid #DCE4EE;
+  }
+  .goal-form-title {
+    margin: 0 0 6px 0;
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: #476E96;
+  }
+  .goal-form-subtitle {
+    margin: 0;
+    font-size: 14px;
+    color: #586777;
+  }
+
+  /* バリデーションエラー表示 */
+  .form-error-box {
+    background-color: #FDF0EA;
+    border-left: 4px solid #DC7F57;
+    color: #B85A36;
+    border-radius: 16px;
+    padding: 14px 18px;
+    margin-bottom: 24px;
+    font-size: 14px;
+  }
+  .form-error-box ul {
+    margin: 6px 0 0 0;
+    padding-left: 20px;
+  }
+
+  .form-group {
+    margin-bottom: 26px;
+  }
+  .form-label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: #2C3A47;
+  }
+  .form-label-hint {
+    font-size: 13px;
+    font-weight: 400;
+    color: #586777;
+    margin-left: 6px;
+  }
+  .form-input {
+    width: 100%;
+    height: 48px;
+    padding: 10px 16px;
+    box-sizing: border-box;
+    background-color: #FFFFFF;
+    border: 1px solid #DCE4EE;
+    border-radius: 14px;
+    font-family: inherit;
+    font-size: 15px;
+    color: #2C3A47;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .form-input:focus {
+    outline: none;
+    border-color: #5B87B5;
+    box-shadow: 0 0 0 3px #EDF4FB;
+  }
+
+  /* 8色テーマカラー選択グリッド */
+  .theme-color-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  @media (max-width: 560px) {
+    .theme-color-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .theme-color-option {
+    position: relative;
+    cursor: pointer;
+    display: block;
+  }
+  .theme-color-radio {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .theme-color-swatch {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 16px;
+    border: 1.5px solid #DCE4EE;
+    background-color: #FFFFFF;
+    background-image: linear-gradient(90deg, #FFFFFF 75%, var(--swatch-light) 100%);
+    transition: all 0.2s ease;
+  }
+  .theme-color-option:hover .theme-color-swatch {
+    border-color: #B6C6D8;
+    transform: translateY(-1px);
+  }
+  .theme-color-radio:focus-visible + .theme-color-swatch {
+    outline: 3px solid #5B87B5;
+    outline-offset: 2px;
+  }
+  .theme-color-radio:checked + .theme-color-swatch {
+    border-color: var(--swatch-main);
+    background-image: none;
+    background-color: var(--swatch-light);
+  }
+  .swatch-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background-color: var(--swatch-main);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .swatch-check {
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+  .theme-color-radio:checked + .theme-color-swatch .swatch-check {
+    opacity: 1;
+  }
+  .swatch-info {
+    min-width: 0;
+    flex: 1;
+  }
+  .swatch-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #2C3A47;
+    line-height: 1.3;
+    margin-bottom: 2px;
+  }
+  .swatch-genre {
+    font-size: 12px;
+    color: #586777;
+    line-height: 1.3;
+  }
+  .theme-color-radio:checked + .theme-color-swatch .swatch-genre {
+    color: #435261;
+  }
+
+  /* アクションボタンエリア */
+  .form-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-top: 24px;
+    margin-top: 8px;
+    border-top: 1px solid #DCE4EE;
+  }
+  .btn-submit-primary {
+    padding: 12px 30px;
+    background-color: #5B87B5;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 9999px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.15s ease;
+  }
+  .btn-submit-primary:hover {
+    background-color: #476E96;
+    transform: translateY(-1px);
+  }
+  .btn-cancel-link {
+    padding: 11px 20px;
+    color: #586777;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    border-radius: 9999px;
+    transition: color 0.2s ease, background-color 0.2s ease;
+  }
+  .btn-cancel-link:hover {
+    color: #2C3A47;
+    background-color: #F6F8FA;
+  }
+</style>
+
+<div class="goal-form-card">
+  <div class="goal-form-header">
+    <h1 class="goal-form-title">プロジェクト編集</h1>
+    <p class="goal-form-subtitle">目標のタイトルや期日、テーマカラーを変更できます</p>
+  </div>
+
+  <% if @goal.errors.any? %>
+    <div class="form-error-box">
+      <strong>入力内容を確認してください</strong>
+      <ul>
+        <% @goal.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <%= form_with(model: @goal, local: true) do |f| %>
+    <!-- プロジェクト名 -->
+    <div class="form-group">
+      <%= f.label :title, "プロジェクト名", class: "form-label" %>
+      <%= f.text_field :title, placeholder: "例：3月末にピアノを弾く", class: "form-input", required: true %>
+    </div>
+
+    <!-- 目標日 -->
+    <div class="form-group">
+      <%= f.label :deadline, class: "form-label" do %>
+        <span>目標日</span>
+        <span class="form-label-hint">（任意）</span>
+      <% end %>
+      <%= f.date_field :deadline, class: "form-input", style: "max-width: 240px;" %>
+    </div>
+
+    <!-- テーマカラー（8色プリセットから選択） -->
+    <div class="form-group">
+      <label class="form-label">
+        <span>テーマカラー</span>
+        <span class="form-label-hint">（雰囲気に合う8色から選択）</span>
+      </label>
+
+      <% current_main_hex = @goal.main_color.upcase %>
+      <div class="theme-color-grid">
+        <% Goal::THEME_COLORS.each do |theme| %>
+          <% is_checked = (theme[:main].upcase == current_main_hex) %>
+          <label class="theme-color-option" style="--swatch-main: <%= theme[:main] %>; --swatch-light: <%= theme[:light] %>;">
+            <%= f.radio_button :color, theme[:main], checked: is_checked, class: "theme-color-radio" %>
+            <div class="theme-color-swatch">
+              <span class="swatch-dot">
+                <svg class="swatch-check" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </span>
+              <div class="swatch-info">
+                <div class="swatch-name"><%= theme[:name] %></div>
+                <div class="swatch-genre"><%= theme[:genre] %></div>
+              </div>
+            </div>
+          </label>
+        <% end %>
+      </div>
+    </div>
+
+    <!-- アクションボタン -->
+    <div class="form-actions">
+      <%= f.submit "更新する", class: "btn-submit-primary" %>
+      <%= link_to "キャンセル", goal_path(@goal), class: "btn-cancel-link" %>
+    </div>
+  <% end %>
+</div>

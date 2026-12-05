@@ -1,0 +1,124 @@
+<style>
+  @keyframes cheer-pop {
+    0%   { transform: scale(0.8); }
+    50%  { transform: scale(1.24); }
+    80%  { transform: scale(0.95); }
+    100% { transform: scale(1); }
+  }
+  .cheer-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 16px;
+    border-radius: 9999px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-decoration: none;
+    line-height: 1.2;
+    transition: background-color 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    user-select: none;
+  }
+  .cheer-btn:hover {
+    transform: translateY(-1px);
+  }
+  .cheer-btn:active {
+    transform: scale(0.96);
+  }
+
+  /* 未応援状態 */
+  .cheer-btn--default {
+    background-color: #F6F8FA;
+    border: 1px solid #DCE4EE;
+    color: #435261;
+  }
+  .cheer-btn--default:hover {
+    background-color: #FDF6F2;
+    border-color: rgba(220, 127, 87, 0.45);
+    color: #B85A36;
+  }
+
+  /* 応援済み状態 */
+  .cheer-btn--active {
+    background-color: #FDF0EA;
+    border: 1px solid rgba(220, 127, 87, 0.55);
+    color: #B85A36;
+    box-shadow: 0 2px 8px rgba(220, 127, 87, 0.12);
+  }
+  .cheer-btn--active .cheer-svg {
+    animation: cheer-pop 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .cheer-count-badge {
+    padding: 2px 8px;
+    border-radius: 9999px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .cheer-count-badge--active {
+    background-color: #DC7F57;
+    color: #FFFFFF;
+  }
+  .cheer-count-badge--default {
+    background-color: #FFFFFF;
+    color: #586777;
+    border: 1px solid #E2E8F0;
+  }
+
+  /* 自分の投稿に表示される「もらった応援」バッジ */
+  .cheer-received-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 15px;
+    border-radius: 9999px;
+    background-color: #FDF0EA;
+    color: #B85A36;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+</style>
+
+<% count = tweet.likes.size %>
+<% supporter_names = tweet.likes.includes(:user).last(3).map { |l| l.user&.name }.compact.reverse %>
+<% supporter_hint = supporter_names.any? ? "#{supporter_names.join('さん、')}さん#{count > 3 ? "ほか#{count - 3}名" : ''}が応援中" : nil %>
+
+<% if tweet.user == current_user %>
+  <% if count > 0 %>
+    <span class="cheer-received-pill" title="<%= supporter_hint %>">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="#DC7F57" aria-hidden="true">
+        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+      </svg>
+      <span><%= count %>人が応援してくれています</span>
+    </span>
+  <% end %>
+<% else %>
+  <% liked = tweet.liked_by?(current_user) %>
+
+  <% if liked %>
+    <%= link_to goal_tweet_like_path(tweet.goal, tweet),
+        data: { turbo_method: :delete },
+        class: "cheer-btn cheer-btn--active",
+        title: [supporter_hint, "クリックで応援を取り消す"].compact.join(" / ") do %>
+      <svg class="cheer-svg" width="15" height="15" viewBox="0 0 24 24" fill="#DC7F57" aria-hidden="true">
+        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+      </svg>
+      <span>応援済み</span>
+      <span class="cheer-count-badge cheer-count-badge--active"><%= count %></span>
+    <% end %>
+  <% else %>
+    <%= link_to goal_tweet_like_path(tweet.goal, tweet),
+        data: { turbo_method: :post },
+        class: "cheer-btn cheer-btn--default",
+        title: [supporter_hint, "この取り組みを応援する"].compact.join(" / ") do %>
+      <svg class="cheer-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+      </svg>
+      <span>応援する</span>
+      <% if count > 0 %>
+        <span class="cheer-count-badge cheer-count-badge--default"><%= count %></span>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>

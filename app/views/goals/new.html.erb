@@ -1,0 +1,233 @@
+<div class="new-goal-wrapper">
+  <%= link_to goals_path, class: "ui-back-link", style: "margin-bottom: 18px;" do %>
+    <span>←</span>
+    <span>マイプロジェクトに戻る</span>
+  <% end %>
+
+  <div class="ui-card">
+    <div class="new-goal-header">
+      <h1 class="new-goal-title">新しいプロジェクト作成</h1>
+      <p class="new-goal-subtitle">達成したい目標と、最初のステップを設定しましょう</p>
+    </div>
+
+    <% if @goal.errors.any? %>
+      <div class="error-box">
+        <strong>入力内容を確認してください</strong>
+        <ul style="margin: 6px 0 0 0; padding-left: 18px;">
+          <% @goal.errors.full_messages.each do |message| %>
+            <li><%= message %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <%= form_with(model: @goal, local: true) do |f| %>
+      <div class="form-section">
+        <%= f.label :title, "プロジェクト名", class: "form-label" %>
+        <%= f.text_field :title, placeholder: "例：3月末にピアノを弾く", class: "form-input", required: true %>
+      </div>
+
+      <div class="form-section">
+        <%= f.label :deadline, class: "form-label" do %>
+          <span>目標日</span>
+          <span class="form-label-hint">（任意）</span>
+        <% end %>
+        <%= f.date_field :deadline, class: "form-input", style: "max-width: 240px;" %>
+      </div>
+
+      <div class="form-section">
+        <label class="form-label">
+          <span>テーマカラー</span>
+          <span class="form-label-hint">（雰囲気に合う8色から選択）</span>
+        </label>
+
+        <% selected_hex = (@goal.color.present? ? @goal.main_color : Goal::THEME_COLORS.first[:main]).upcase %>
+        <div class="theme-color-grid">
+          <% Goal::THEME_COLORS.each do |theme| %>
+            <% is_checked = (theme[:main].upcase == selected_hex) %>
+            <label class="theme-color-option" style="--swatch-main: <%= theme[:main] %>; --swatch-light: <%= theme[:light] %>;">
+              <%= f.radio_button :color, theme[:main], checked: is_checked, class: "theme-color-radio" %>
+              <div class="theme-color-swatch">
+                <span class="swatch-dot">
+                  <svg class="swatch-check" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                </span>
+                <div class="swatch-info">
+                  <div class="swatch-name"><%= theme[:name] %></div>
+                  <% if theme[:genre].present? %>
+                    <div class="swatch-genre"><%= theme[:genre] %></div>
+                  <% end %>
+                </div>
+              </div>
+            </label>
+          <% end %>
+        </div>
+      </div>
+
+      <hr class="section-divider">
+
+      <div class="form-section">
+        <h3 class="sub-section-title">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#476E96" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>
+          <span>小目標の同時登録</span>
+          <span class="form-label-hint">（任意・空欄の枠はスキップされます）</span>
+        </h3>
+        <p class="sub-section-desc">
+          ステップや記録タイプ（通常・積み上げ・習慣）を設定しておくと、作成直後から迷わず進められます。
+        </p>
+
+        <div style="display: flex; flex-direction: column; gap: 14px;">
+          <%= f.fields_for :todos do |todo_form| %>
+            <% idx = todo_form.index %>
+            <% has_input = todo_form.object.title.present? || todo_form.object.memo.present? %>
+            <% hide_initially = (idx >= 1 && !has_input) %>
+
+            <div id="new_goal_todo_card_<%= idx %>" class="todo-nested-card" style="<%= 'display: none;' if hide_initially %>">
+              <div class="todo-nested-row">
+                <span class="todo-nested-index"><%= idx + 1 %>.</span>
+                <%= todo_form.select :step, Todo::STEPS.map { |k, v| [v, k] }, {}, class: "todo-nested-select" %>
+                <%= todo_form.select :todo_type, [["通常チェック型", 0], ["カウント積み上げ型", 1], ["習慣・継続型", 2]], { selected: (todo_form.object.todo_type || 0) }, id: "goal_todo_type_select_#{idx}", onchange: "toggleGoalTodoTrackingFields(#{idx})", class: "todo-nested-select", style: "color: #476E96;" %>
+                <%= todo_form.text_field :title, placeholder: "小目標のタイトルを入力", class: "todo-nested-input", style: "flex: 1; min-width: 200px;" %>
+              </div>
+
+              <div id="goal_todo_tracking_fields_<%= idx %>" class="todo-nested-indent" style="display: none; margin-bottom: 10px;">
+                <div id="goal_todo_tracking_inner_<%= idx %>" style="background-color: #EDF4FB; border-radius: 12px; padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px;">
+                  <span id="goal_todo_tracking_heading_<%= idx %>" style="font-weight: 600; color: #2C3A47;">目標カウント設定：</span>
+                  <div style="display: flex; align-items: center; gap: 6px;">
+                    <%= todo_form.label :target_count, "目標数", id: "goal_todo_target_label_#{idx}", style: "color: #435261; font-weight: 600;" %>
+                    <%= todo_form.number_field :target_count, min: 1, placeholder: "10", class: "todo-nested-input", style: "width: 76px; height: 34px; font-weight: 600;" %>
+                    <span id="goal_todo_days_suffix_<%= idx %>" style="display: none; font-weight: 600; color: #B85A36;">日間連続</span>
+                  </div>
+                  <div id="goal_todo_unit_wrapper_<%= idx %>" style="display: flex; align-items: center; gap: 6px;">
+                    <%= todo_form.label :unit, "単位", style: "color: #435261; font-weight: 600;" %>
+                    <%= todo_form.text_field :unit, placeholder: "回 / 冊 / ページ", class: "todo-nested-input", style: "width: 120px; height: 34px;" %>
+                  </div>
+                  <span id="goal_todo_tracking_hint_<%= idx %>" style="font-size: 12px; color: #476E96; font-weight: 500;">※「＋1」ボタンで積み上げ、目標数で自動達成！</span>
+                </div>
+              </div>
+
+              <div class="todo-nested-indent" style="margin-bottom: 10px;">
+                <%= todo_form.text_field :memo, placeholder: "完了条件・最初の5分でやること（任意）", class: "todo-nested-input", style: "width: 100%; height: 38px; font-size: 13px;" %>
+              </div>
+
+              <div class="todo-nested-indent" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+                <div class="todo-meta-chip">
+                  <%= todo_form.label :priority, "優先度", style: "color: #586777; font-weight: 600;" %>
+                  <%= todo_form.select :priority, [["1", 1], ["2", 2], ["3", 3], ["4", 4], ["5", 5]], {}, style: "border: none; background: transparent; font-size: 13px; font-weight: 600; color: #2C3A47; cursor: pointer;" %>
+                </div>
+
+                <div class="todo-meta-chip">
+                  <%= todo_form.label :priority_icon, "アイコン", style: "color: #586777; font-weight: 600;" %>
+                  <%= todo_form.text_field :priority_icon, id: "goal_todo_icon_#{idx}", placeholder: "🌱", value: (todo_form.object.priority_icon.presence || "🌱"), style: "width: 28px; border: none; text-align: center; font-size: 14px; padding: 0;" %>
+                  <div style="display: flex; gap: 2px; border-left: 1px solid #DCE4EE; padding-left: 6px;">
+                    <% ["🌱", "🌿", "🌷", "🌸", "✨"].each do |emoji| %>
+                      <button type="button" onclick="document.getElementById('goal_todo_icon_<%= idx %>').value = '<%= emoji %>'" style="background: none; border: none; padding: 2px; font-size: 13px; cursor: pointer;" title="<%= emoji %>をセット">
+                        <%= emoji %>
+                      </button>
+                    <% end %>
+                  </div>
+                </div>
+
+                <div class="todo-meta-chip">
+                  <%= todo_form.label :deadline, "目標日", style: "color: #586777; font-weight: 600;" %>
+                  <%= todo_form.date_field :deadline, style: "border: none; background: transparent; font-size: 13px; color: #2C3A47; font-family: inherit;" %>
+                </div>
+              </div>
+            </div>
+          <% end %>
+
+          <div>
+            <button type="button" id="btn-show-more-todos" class="btn-expand-todos" onclick="revealNextGoalTodoCard()">
+              ＋ 小目標をもう1つ追加する
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <hr class="section-divider">
+
+      <div class="form-section">
+        <h3 class="sub-section-title">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#476E96" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+          <span>今日やったこと（実績ログ）の入力</span>
+          <span class="form-label-hint">（任意）</span>
+        </h3>
+        <p class="sub-section-desc">プロジェクト開始初日の取り組みやメモがあれば入力してください。</p>
+
+        <%= f.fields_for :tweets do |tweet_form| %>
+          <%= tweet_form.text_area :body, rows: 3, placeholder: "例：今日からピアノ練習スタート！まずはテキスト第1章を読む。", class: "form-textarea" %>
+        <% end %>
+      </div>
+
+      <div class="form-actions">
+        <%= f.submit "プロジェクトを作成する", class: "btn-submit-primary" %>
+        <%= link_to "キャンセル", goals_path, class: "btn-cancel-link" %>
+      </div>
+    <% end %>
+  </div>
+</div>
+
+<script>
+  function toggleGoalTodoTrackingFields(idx) {
+    const select = document.getElementById(`goal_todo_type_select_${idx}`);
+    const box = document.getElementById(`goal_todo_tracking_fields_${idx}`);
+    const inner = document.getElementById(`goal_todo_tracking_inner_${idx}`);
+    const heading = document.getElementById(`goal_todo_tracking_heading_${idx}`);
+    const targetLabel = document.getElementById(`goal_todo_target_label_${idx}`);
+    const daysSuffix = document.getElementById(`goal_todo_days_suffix_${idx}`);
+    const unitWrapper = document.getElementById(`goal_todo_unit_wrapper_${idx}`);
+    const hint = document.getElementById(`goal_todo_tracking_hint_${idx}`);
+
+    if (!select || !box) return;
+
+    if (select.value === '1') {
+      box.style.display = 'block';
+      inner.style.backgroundColor = '#EDF4FB';
+      heading.textContent = '目標カウント設定：';
+      targetLabel.textContent = '目標数';
+      daysSuffix.style.display = 'none';
+      unitWrapper.style.display = 'flex';
+      hint.textContent = '※「＋1」ボタンで積み上げ、目標数で自動達成！';
+      hint.style.color = '#476E96';
+    } else if (select.value === '2') {
+      box.style.display = 'block';
+      inner.style.backgroundColor = '#FDF0EA';
+      heading.textContent = '習慣・継続設定：';
+      targetLabel.textContent = '目標継続日数';
+      daysSuffix.style.display = 'inline';
+      unitWrapper.style.display = 'none';
+      hint.textContent = '※毎日「今日達成！」を押して連続記録を伸ばそう！';
+      hint.style.color = '#B85A36';
+    } else {
+      box.style.display = 'none';
+    }
+  }
+
+  function revealNextGoalTodoCard() {
+    for (let i = 1; i <= 2; i++) {
+      const card = document.getElementById(`new_goal_todo_card_${i}`);
+      if (card && card.style.display === 'none') {
+        card.style.display = 'block';
+        if (i === 2) {
+          const btn = document.getElementById('btn-show-more-todos');
+          if (btn) btn.style.display = 'none';
+        }
+        break;
+      }
+    }
+  }
+
+  function initNewGoalForm() {
+    [0, 1, 2].forEach(idx => toggleGoalTodoTrackingFields(idx));
+    const card1 = document.getElementById('new_goal_todo_card_1');
+    const card2 = document.getElementById('new_goal_todo_card_2');
+    const btn = document.getElementById('btn-show-more-todos');
+    if (btn && card1 && card2 && card1.style.display !== 'none' && card2.style.display !== 'none') {
+      btn.style.display = 'none';
+    }
+  }
+
+  document.addEventListener('turbo:load', initNewGoalForm);
+  document.addEventListener('DOMContentLoaded', initNewGoalForm);
+</script>

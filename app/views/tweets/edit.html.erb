@@ -1,0 +1,164 @@
+<% goal_main = @goal.main_color %>
+<% goal_light = @goal.light_color %>
+<% back_path = @return_to.present? ? @return_to : goal_path(@goal) %>
+
+<style>
+  .tweet-edit-wrapper {
+    max-width: 640px;
+    margin: 12px auto 48px;
+    padding: 0 16px;
+  }
+  .tweet-edit-header {
+    margin-bottom: 24px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid #DCE4EE;
+  }
+  .tweet-edit-goal-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 9999px;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 10px;
+    text-decoration: none;
+  }
+  .tweet-edit-title {
+    margin: 0 0 6px 0;
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: #476E96;
+  }
+  .tweet-edit-subtitle {
+    margin: 0;
+    font-size: 14px;
+    color: #586777;
+  }
+  .tweet-error-box {
+    background-color: #FDF0EA;
+    border-left: 4px solid #DC7F57;
+    color: #B85A36;
+    border-radius: 16px;
+    padding: 14px 18px;
+    margin-bottom: 24px;
+    font-size: 14px;
+  }
+  .tweet-form-group {
+    margin-bottom: 24px;
+  }
+  .tweet-form-label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: #2C3A47;
+  }
+  .tweet-form-hint {
+    font-size: 13px;
+    font-weight: 400;
+    color: #586777;
+    margin-left: 6px;
+  }
+  .tweet-date-input {
+    height: 46px;
+    padding: 8px 16px;
+    box-sizing: border-box;
+    background-color: #FFFFFF;
+    border: 1px solid #DCE4EE;
+    border-radius: 14px;
+    font-family: inherit;
+    font-size: 15px;
+    color: #2C3A47;
+    max-width: 240px;
+    width: 100%;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .tweet-date-input:focus {
+    outline: none;
+    border-color: #5B87B5;
+    box-shadow: 0 0 0 3px #EDF4FB;
+  }
+  .tweet-body-textarea {
+    width: 100%;
+    padding: 14px 16px;
+    box-sizing: border-box;
+    background-color: #FFFFFF;
+    border: 1px solid #DCE4EE;
+    border-radius: 16px;
+    font-family: inherit;
+    font-size: 15px;
+    line-height: 1.7;
+    color: #2C3A47;
+    resize: vertical;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .tweet-body-textarea:focus {
+    outline: none;
+    border-color: #5B87B5;
+    box-shadow: 0 0 0 3px #EDF4FB;
+  }
+  .tweet-edit-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-top: 22px;
+    border-top: 1px solid #DCE4EE;
+  }
+</style>
+
+<div class="tweet-edit-wrapper">
+  <div style="margin-bottom: 16px;">
+    <%= link_to back_path, class: "ui-back-link" do %>
+      <span>←</span>
+      <span>元の画面に戻る</span>
+    <% end %>
+  </div>
+
+  <div class="ui-card">
+    <div class="tweet-edit-header">
+      <%= link_to goal_path(@goal), class: "tweet-edit-goal-pill", style: "background-color: #{goal_light}; color: #{goal_main};" do %>
+        <span style="width: 7px; height: 7px; border-radius: 50%; background-color: <%= goal_main %>;"></span>
+        <span><%= @goal.title %></span>
+      <% end %>
+      <h1 class="tweet-edit-title">実績ログの編集</h1>
+      <p class="tweet-edit-subtitle">記録した日付やコメントの内容を修正できます</p>
+    </div>
+
+    <% if @tweet.errors.any? %>
+      <div class="tweet-error-box">
+        <strong>入力内容を確認してください</strong>
+        <ul style="margin: 6px 0 0 0; padding-left: 18px;">
+          <% @tweet.errors.full_messages.each do |message| %>
+            <li><%= message %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <%= form_with(model: [@goal, @tweet], local: true) do |f| %>
+      <%= hidden_field_tag :return_to, @return_to %>
+
+      <div class="tweet-form-group">
+        <%= f.label :date, class: "tweet-form-label" do %>
+          <span>日付</span>
+          <span class="tweet-form-hint">（カレンダーの表示日に反映されます）</span>
+        <% end %>
+        <%= f.date_field :date, class: "tweet-date-input" %>
+      </div>
+
+      <div class="tweet-form-group">
+        <%= f.label :body, "実績コメント", class: "tweet-form-label" %>
+        <%= f.text_area :body, rows: 4, placeholder: "取り組んだ内容や気づきを入力...", class: "tweet-body-textarea", required: true %>
+      </div>
+
+      <div class="tweet-edit-actions">
+        <%= f.submit "更新する", class: "ui-btn-primary" %>
+        <%= link_to "キャンセル", back_path, class: "ui-btn-outline" %>
+      </div>
+    <% end %>
+  </div>
+</div>

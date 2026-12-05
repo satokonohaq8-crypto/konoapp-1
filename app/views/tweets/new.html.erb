@@ -1,0 +1,24 @@
+<h1>新規投稿</h1>
+
+<%= form_with model: @tweet do |form| %>
+  <div>
+    <%= form.label :date, "日付" %>
+    <%= form.date_field :date %>
+  </div>
+
+  <div>
+    <%= form.label :time, "時間（分など数値）" %>
+    <%= form.number_field :time %>
+  </div>
+
+  <div>
+    <%= form.label :body, "投稿内容" %>
+    <%= form.text_area :body %>
+  </div>
+
+  <div>
+    <%= form.submit "Tweetする" %>
+  </div>
+<% end %>
+
+<%= link_to "投稿一覧に戻る", tweets_path %>

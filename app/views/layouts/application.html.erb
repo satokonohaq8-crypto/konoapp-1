@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>マイプロジェクト | ProjectManagementApp</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+
+    <!-- Google Fonts（Quicksand × Zen Maru Gothic） -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body>
+    <% is_goals_section = (controller_name == "goals") %>
+
+    <!-- 共通ヘッダーナビゲーションバー -->
+    <header class="app-header">
+      <div class="app-header-inner">
+        <div>
+          <%= link_to "プロジェクト管理App", (user_signed_in? ? goals_path : root_path), class: "app-logo" %>
+        </div>
+
+        <% if user_signed_in? %>
+          <% user_goals = current_user.goals.includes(:todos).select(&:persisted?) %>
+
+          <!-- PC用ナビゲーション -->
+          <nav class="app-nav-desktop is-signed-in">
+            <div class="nav-dropdown">
+              <%= link_to goals_path, class: "nav-link #{is_goals_section ? 'active' : ''}" do %>
+                <span>マイプロジェクト</span>
+                <span style="font-size: 11px; opacity: 0.7;">▾</span>
+              <% end %>
+
+              <div class="nav-dropdown-menu">
+                <div class="nav-dropdown-panel">
+                  <%= link_to goals_path, class: "nav-dropdown-item", style: "font-weight: 700; color: var(--color-primary);" do %>
+                    <span>すべてのマイプロジェクト</span>
+                  <% end %>
+
+                  <div class="nav-dropdown-divider"></div>
+
+                  <% if user_goals.any? %>
+                    <div style="max-height: 280px; overflow-y: auto;">
+                      <% user_goals.each do |goal| %>
+                        <% g_main = goal.main_color %>
+                        <% g_light = goal.light_color %>
+                        <%= link_to goal_path(goal), class: "nav-dropdown-item" do %>
+                          <div style="display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1;">
+                            <span style="width: 8px; height: 8px; border-radius: 50%; background-color: <%= g_main %>; flex-shrink: 0;"></span>
+                            <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--text-heading);">
+                              <%= goal.title %>
+                            </span>
+                          </div>
+                          <span style="font-size: 12px; font-weight: 700; color: <%= g_main %>; background-color: <%= g_light %>; padding: 2px 9px; border-radius: 9999px; flex-shrink: 0;">
+                            <%= goal.progress_percentage %>%
+                          </span>
+                        <% end %>
+                      <% end %>
+                    </div>
+                  <% else %>
+                    <div style="padding: 8px 14px; font-size: 13px; color: var(--text-muted);">
+                      プロジェクトはまだありません
+                    </div>
+                  <% end %>
+
+                  <div class="nav-dropdown-divider"></div>
+
+                  <%= link_to new_goal_path, class: "nav-dropdown-item", style: "font-weight: 500; color: var(--text-body);" do %>
+                    <span>＋ 新しいプロジェクト作成</span>
+                  <% end %>
+                </div>
+              </div>
+            </div>
+
+            <%= link_to "タイムライン", timeline_path, class: "nav-link #{current_page?(timeline_path) ? 'active' : ''}" %>
+            <%= link_to "探す", search_path, class: "nav-link #{current_page?(search_path) ? 'active' : ''}" %>
+            <%= link_to "マイページ", user_path(current_user), class: "nav-link #{current_page?(user_path(current_user)) ? 'active' : ''}" %>
+            <%= link_to "ログアウト", destroy_user_session_path, data: { turbo_method: :delete }, class: "nav-logout" %>
+          </nav>
+
+          <!-- スマホ用：右上ログアウト -->
+          <%= link_to "ログアウト", destroy_user_session_path, data: { turbo_method: :delete, turbo_confirm: "ログアウトしますか？" }, class: "mobile-top-logout" %>
+        <% else %>
+          <nav class="app-nav-desktop">
+            <%= link_to "ログイン", new_user_session_path, class: "nav-link" %>
+            <%= link_to "新規登録", new_user_registration_path, class: "nav-signup-pill" %>
+          </nav>
+        <% end %>
+      </div>
+    </header>
+
+    <!-- 各画面のコンテンツ領域 -->
+    <main class="app-main">
+      <% if flash[:alert] %>
+        <div class="flash-message flash-alert">
+          <%= flash[:alert] %>
+        </div>
+      <% end %>
+
+      <% if flash[:notice] %>
+        <div class="flash-message flash-notice">
+          <%= flash[:notice] %>
+        </div>
+      <% end %>
+
+      <%= yield %>
+    </main>
+
+    <!-- スマホ専用・下部固定ボトムナビゲーション -->
+    <% if user_signed_in? %>
+      <nav class="mobile-bottom-nav" aria-label="メインメニュー">
+        <%= link_to goals_path, class: "mobile-tab-link #{is_goals_section ? 'active' : ''}" do %>
+          <span class="mobile-tab-icon">📁</span>
+          <span>プロジェクト</span>
+        <% end %>
+
+        <%= link_to timeline_path, class: "mobile-tab-link #{current_page?(timeline_path) ? 'active' : ''}" do %>
+          <span class="mobile-tab-icon">👏</span>
+          <span>タイムライン</span>
+        <% end %>
+
+        <%= link_to search_path, class: "mobile-tab-link #{current_page?(search_path) ? 'active' : ''}" do %>
+          <span class="mobile-tab-icon">🔍</span>
+          <span>探す</span>
+        <% end %>
+
+        <%= link_to user_path(current_user), class: "mobile-tab-link #{current_page?(user_path(current_user)) ? 'active' : ''}" do %>
+          <span class="mobile-tab-icon">👤</span>
+          <span>マイページ</span>
+        <% end %>
+      </nav>
+    <% end %>
+  </body>
+</html>

@@ -1,0 +1,175 @@
+<% theme_main = @goal.main_color %>
+<% theme_light = @goal.light_color %>
+
+<div class="todo-edit-wrapper">
+  <%= link_to goal_path(@goal), class: "ui-back-link", style: "margin-bottom: 18px;" do %>
+    <span>←</span>
+    <span>「<%= @goal.title %>」に戻る</span>
+  <% end %>
+
+  <div class="ui-card">
+    <div class="todo-edit-header">
+      <div class="goal-context-pill" style="background-color: <%= theme_light %>; color: <%= theme_main %>;">
+        <span class="goal-context-dot" style="background-color: <%= theme_main %>;"></span>
+        <span><%= @goal.title %></span>
+      </div>
+      <h1 class="todo-edit-title">小目標の編集</h1>
+    </div>
+
+    <% if @todo.errors.any? %>
+      <div class="error-box">
+        <ul style="margin: 0; padding-left: 18px;">
+          <% @todo.errors.full_messages.each do |message| %>
+            <li><%= message %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <%= form_with(model: [@goal, @todo], local: true) do |f| %>
+      <div class="form-row-2col">
+        <div>
+          <%= f.label :step, "ステップ（段階）", class: "form-label" %>
+          <%= f.select :step, Todo::STEPS.map { |k, v| [v, k] }, {}, class: "form-control-box", style: "font-weight: 600;" %>
+        </div>
+
+        <div>
+          <%= f.label :todo_type, "記録タイプ", class: "form-label" %>
+          <%= f.select :todo_type, [["通常チェック型", 0], ["カウント積み上げ型", 1], ["習慣・継続型", 2]], {}, id: "edit_todo_type_select", onchange: "toggleEditTodoTrackingFields()", class: "form-control-box", style: "font-weight: 600; color: #{theme_main};" %>
+        </div>
+      </div>
+
+      <div id="edit_todo_tracking_fields" class="tracking-config-box" style="display: <%= (@todo.count_type? || @todo.habit_type?) ? 'block' : 'none' %>; background-color: <%= @todo.habit_type? ? '#FDF0EA' : theme_light %>;">
+        <div id="edit_todo_tracking_heading" class="tracking-config-heading" style="color: <%= @todo.habit_type? ? '#B85A36' : theme_main %>;">
+          <%= @todo.habit_type? ? "習慣・継続設定" : "カウント積み上げ設定" %>
+        </div>
+        <div class="tracking-grid">
+          <div class="tracking-field-item">
+            <%= f.label :current_count, (@todo.habit_type? ? "現在の連続日数" : "現在の数"), id: "edit_todo_current_label", class: "tracking-sub-label" %>
+            <%= f.number_field :current_count, min: 0, class: "form-control-box", style: "height: 40px; font-weight: 600;" %>
+          </div>
+          <div class="tracking-field-item">
+            <%= f.label :target_count, (@todo.habit_type? ? "目標継続日数（必須）" : "目標数（必須）"), id: "edit_todo_target_label", class: "tracking-sub-label" %>
+            <%= f.number_field :target_count, min: 1, placeholder: "10", class: "form-control-box", style: "height: 40px; font-weight: 600;" %>
+          </div>
+          <div id="edit_todo_unit_wrapper" class="tracking-field-item" style="display: <%= @todo.habit_type? ? 'none' : 'block' %>;">
+            <%= f.label :unit, "単位", class: "tracking-sub-label" %>
+            <%= f.text_field :unit, placeholder: "回 / 冊 / ページ", class: "form-control-box", style: "height: 40px;" %>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <%= f.label :title, "小目標のタイトル", class: "form-label" %>
+        <%= f.text_field :title, placeholder: "例：毎日15分リスニングを聞く", class: "form-control-box" %>
+      </div>
+
+      <div class="form-section">
+        <%= f.label :memo, class: "form-label" do %>
+          <span>完了条件・具体的な一歩メモ</span>
+          <span class="form-label-hint">（任意）</span>
+        <% end %>
+        <p class="form-desc-text">「どこまでやれば完了か」「最初の5分で何をするか」を書いておくと迷わず動けます。</p>
+        <%= f.text_area :memo, rows: 2, placeholder: "例：メトロノーム60で止まらず弾けたら完了", class: "form-textarea-box" %>
+      </div>
+
+      <div class="priority-config-box">
+        <div class="form-row-2col" style="margin-bottom: 0;">
+          <div>
+            <%= f.label :priority, "優先度", class: "form-label" %>
+            <%= f.select :priority,
+                [["1（低）", 1], ["2（やや低）", 2], ["3（普通）", 3], ["4（高）", 4], ["5（最優先）", 5]],
+                {},
+                id: "todo_priority_select",
+                onchange: "updatePriorityPreview()",
+                class: "form-control-box" %>
+          </div>
+
+          <div>
+            <%= f.label :priority_icon, "表示する絵文字", class: "form-label" %>
+            <%= f.text_field :priority_icon,
+                id: "todo_priority_icon_input",
+                placeholder: "例：🌱",
+                value: f.object.priority_icon.presence || "🌱",
+                oninput: "updatePriorityPreview()",
+                class: "form-control-box",
+                style: "text-align: center; font-size: 18px;" %>
+          </div>
+        </div>
+
+        <div class="emoji-quick-row">
+          <span style="font-size: 13px; font-weight: 500; color: #586777;">クイック選択：</span>
+          <% ["🌱", "🌿", "🌷", "🌸", "✨"].each do |emoji| %>
+            <button type="button" onclick="selectPresetEmoji('<%= emoji %>')" class="emoji-quick-btn">
+              <%= emoji %>
+            </button>
+          <% end %>
+        </div>
+
+        <div class="priority-preview-row">
+          <span style="font-size: 13px; font-weight: 500; color: #586777;">一覧での表示プレビュー</span>
+          <span id="priority_preview" class="priority-preview-badge">
+            <%= (@todo.priority_icon.presence || "🌱") * (@todo.priority || 3) %>
+          </span>
+        </div>
+      </div>
+
+      <div class="form-section" style="margin-bottom: 28px;">
+        <%= f.label :deadline, class: "form-label" do %>
+          <span>目標日（期日）</span>
+          <span class="form-label-hint">（任意）</span>
+        <% end %>
+        <%= f.date_field :deadline, class: "form-control-box", style: "max-width: 240px;" %>
+      </div>
+
+      <div class="form-actions">
+        <%= f.submit "変更を保存する", class: "btn-submit-primary", style: "background-color: #{theme_main};" %>
+        <%= link_to "キャンセル", goal_path(@goal), class: "btn-cancel-link" %>
+      </div>
+    <% end %>
+  </div>
+</div>
+
+<script>
+  function updatePriorityPreview() {
+    const priority = parseInt(document.getElementById('todo_priority_select').value, 10) || 1;
+    const icon = document.getElementById('todo_priority_icon_input').value || '🌱';
+    document.getElementById('priority_preview').textContent = icon.repeat(priority);
+  }
+
+  function selectPresetEmoji(emoji) {
+    document.getElementById('todo_priority_icon_input').value = emoji;
+    updatePriorityPreview();
+  }
+
+  function toggleEditTodoTrackingFields() {
+    const select = document.getElementById('edit_todo_type_select');
+    const box = document.getElementById('edit_todo_tracking_fields');
+    const heading = document.getElementById('edit_todo_tracking_heading');
+    const currentLabel = document.getElementById('edit_todo_current_label');
+    const targetLabel = document.getElementById('edit_todo_target_label');
+    const unitWrapper = document.getElementById('edit_todo_unit_wrapper');
+
+    if (!select || !box) return;
+
+    if (select.value === '1') {
+      box.style.display = 'block';
+      box.style.backgroundColor = '<%= theme_light %>';
+      heading.textContent = 'カウント積み上げ設定';
+      heading.style.color = '<%= theme_main %>';
+      currentLabel.textContent = '現在の数';
+      targetLabel.textContent = '目標数（必須）';
+      unitWrapper.style.display = 'block';
+    } else if (select.value === '2') {
+      box.style.display = 'block';
+      box.style.backgroundColor = '#FDF0EA';
+      heading.textContent = '習慣・継続設定';
+      heading.style.color = '#B85A36';
+      currentLabel.textContent = '現在の連続日数';
+      targetLabel.textContent = '目標継続日数（必須）';
+      unitWrapper.style.display = 'none';
+    } else {
+      box.style.display = 'none';
+    }
+  }
+</script>

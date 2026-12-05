@@ -1,0 +1,72 @@
+<% owner_name = display_name_for(@user) %>
+
+<div class="follow-page-wrapper">
+  <%= link_to user_path(@user), class: "ui-back-link", style: "margin-bottom: 18px;" do %>
+    <span>←</span>
+    <span><%= owner_name %> さんのプロフィールに戻る</span>
+  <% end %>
+
+  <div class="ui-card" style="margin-bottom: 24px;">
+    <h1 class="follow-header-title"><%= owner_name %> さんのつながり</h1>
+
+    <div class="follow-tab-bar">
+      <%= link_to following_user_path(@user), class: "follow-tab-item #{'is-active' if @active_tab == :following}" do %>
+        フォロー中（<%= @user.following.count %>）
+      <% end %>
+
+      <%= link_to followers_user_path(@user), class: "follow-tab-item #{'is-active' if @active_tab == :followers}" do %>
+        フォロワー（<%= @user.followers.count %>）
+      <% end %>
+    </div>
+  </div>
+
+  <% if @users.any? %>
+    <div class="follow-user-list">
+      <% @users.each do |person| %>
+        <% person_name = display_name_for(person) %>
+        <% initial = person_name.strip[0]&.upcase || "?" %>
+
+        <div class="follow-user-card">
+          <div class="follow-user-left">
+            <%= link_to user_path(person), style: "text-decoration: none; flex-shrink: 0;" do %>
+              <div class="follow-avatar" style="background-color: <%= avatar_color_for(person) %>;">
+                <%= initial %>
+              </div>
+            <% end %>
+
+            <div style="min-width: 0; flex: 1;">
+              <div class="follow-name-row">
+                <%= link_to person_name, user_path(person), class: "follow-name-link" %>
+                <span class="follow-goal-pill">目標 <%= person.goals.count %>件</span>
+              </div>
+              <p class="follow-bio-text">
+                <%= person.try(:profile).present? ? person.profile : "目標達成に向けて挑戦中！" %>
+              </p>
+            </div>
+          </div>
+
+          <div style="flex-shrink: 0;">
+            <% if current_user == person %>
+              <span class="pill-self-badge">あなた</span>
+            <% elsif current_user.following?(person) %>
+              <% relationship = current_user.active_relationships.find_by(followed_id: person.id) %>
+              <%= link_to "フォロー中 ✓", relationship_path(relationship), data: { turbo_method: :delete }, class: "pill-following-btn" %>
+            <% else %>
+              <%= form_with(model: current_user.active_relationships.build, local: true, style: "margin: 0;") do |f| %>
+                <%= hidden_field_tag :followed_id, person.id %>
+                <%= f.submit "＋ フォローする", class: "pill-follow-submit" %>
+              <% end %>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="follow-empty-card">
+      <p style="margin: 0 0 16px 0;">
+        <%= @active_tab == :following ? "まだフォローしているユーザーはいません。" : "まだフォロワーはいません。" %>
+      </p>
+      <%= link_to "ユーザーを探す →", search_path, class: "pill-follow-submit", style: "display: inline-block; text-decoration: none; padding: 9px 22px;" %>
+    </div>
+  <% end %>
+</div>
